@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Security Screen</title>
+
+<style>
+  :root{
+    --bg:#000;
+    --green:#00ff5a;
+    --red:#ff2b2b;
+    --iosText: rgba(255,255,255,0.92);
+    --iosSub: rgba(255,255,255,0.68);
+  }
+
+  html,body{
+    height:100%;
+    margin:0;
+    background:var(--bg);
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display","SF Pro Text","Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+    overflow:hidden;
+  }
+
+  /* Subtle scanlines (visual vibe only) */
+  body::after{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.05),
+      rgba(255,255,255,0.05) 1px,
+      rgba(0,0,0,0) 3px,
+      rgba(0,0,0,0) 6px
+    );
+    opacity:0.06;
+    z-index:10;
+  }
+
+  /* Visible safety label (must remain visible) */
+  .demoTag{
+    position:fixed;
+    top:10px;
+    left:10px;
+    z-index:9999;
+    font-size:12px;
+    padding:6px 10px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.10);
+    border:1px solid rgba(255,255,255,0.18);
+    color:rgba(255,255,255,0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    user-select:none;
+  }
+
+  /* TAP GATE (for iOS audio enable) */
+  .tapGate{
+    position:fixed;
+    inset:0;
+    z-index:9000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background: radial-gradient(circle at 50% 30%, rgba(255,255,255,0.08), rgba(0,0,0,0.92));
+    color: var(--iosText);
+    text-align:center;
+    padding:24px;
+  }
+  .tapCard{
+    width:min(520px, 92vw);
+    border-radius:24px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+    padding:18px 18px 16px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .tapTitle{
+    font-size:20px;
+    font-weight:600;
+    margin:0 0 10px;
+  }
+  .tapSub{
+    margin:0 0 14px;
+    color:var(--iosSub);
+    font-size:14px;
+    line-height:1.4;
+  }
+  .tapBtn{
+    width:100%;
+    border:none;
+    border-radius:16px;
+    padding:14px 16px;
+    font-size:16px;
+    font-weight:600;
+    color:#0b0b0b;
+    background: rgba(255,255,255,0.92);
+    cursor:pointer;
+  }
+  .tapHint{
+    margin-top:10px;
+    font-size:12px;
+    color:rgba(255,255,255,0.55);
+  }
+
+  /* LOCK SCREEN LOOK (demo) */
+  .screen{
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+  }
+  .lockFrame{
+    width:min(520px, 92vw);
+    border-radius:36px;
+    border:1px solid rgba(255,255,255,0.14);
+    background:
+      radial-gradient(circle at 30% 20%, rgba(0,255,90,0.08), rgba(0,0,0,0) 40%),
+      radial-gradient(circle at 70% 10%, rgba(255,43,43,0.10), rgba(0,0,0,0) 45%),
+      rgba(0,0,0,0.35);
+    box-shadow: 0 28px 80px rgba(0,0,0,0.65);
+    overflow:hidden;
+    position:relative;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .lockTop{
+    padding:22px 22px 14px;
+    color:var(--iosText);
+    text-align:center;
+  }
+  .time{
+    font-size:58px;
+    font-weight:600;
+    letter-spacing:-1px;
+    line-height:1;
+  }
+  .date{
+    margin-top:6px;
+    font-size:15px;
+    color:var(--iosSub);
+  }
+
+  .lockMid{
+    padding:14px 22px 18px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+  }
+
+  /* Apple-ish spinner */
+  .spinner{
+    width:34px;
+    height:34px;
+    border-radius:999px;
+    border:3px solid rgba(255,255,255,0.20);
+    border-top-color: rgba(255,255,255,0.85);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .faceBox{
+    width:220px;
+    height:220px;
+    border-radius:34px;
+    border:2px solid rgba(255,255,255,0.18);
+    position:relative;
+    overflow:hidden;
+    box-shadow: inset 0 0 22px rgba(255,255,255,0.06);
+  }
+  .scanLine{
+    position:absolute;
+    left:0; right:0;
+    height:6px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent);
+    box-shadow: 0 0 18px rgba(255,255,255,0.20);
+    animation: scan 1.15s linear infinite;
+    opacity:0.85;
+  }
+  @keyframes scan{
+    0%{ top:16px; opacity:.35; }
+    25%{ opacity:1; }
+    100%{ top:198px; opacity:.35; }
+  }
+
+  .status{
+    color:var(--iosSub);
+    font-size:14px;
+    text-align:center;
+    line-height:1.4;
+    min-height:40px;
+  }
+  .status .bad{
+    color: rgba(255, 90, 90, 0.95);
+    font-weight:600;
+  }
+
+  /* SCARY SCREEN (still harmless) */
+  .scare{
+    display:none;
+    padding:18px 18px 20px;
+    color: var(--green);
+    font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+  .alert{
+    color: var(--red);
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:1px;
+    animation: blink .85s infinite;
+    text-align:center;
+    margin:8px 0 12px;
+    text-shadow: 0 0 14px rgba(255,43,43,0.30);
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .scareText{
+    font-size:16px;
+    line-height:1.55;
+    text-align:center;
+    opacity:0.95;
+  }
+  .timer{
+    font-size:46px;
+    font-weight:800;
+    margin:12px 0 16px;
+    text-align:center;
+    text-shadow: 0 0 18px rgba(0,255,90,0.12);
+  }
+  .terminal{
+    height:260px;
+    border-radius:14px;
+    border:1px solid rgba(0,255,90,0.28);
+    background: linear-gradient(180deg, rgba(0,255,90,0.06), rgba(0,0,0,0));
+    position:relative;
+    overflow:hidden;
+    padding:12px;
+    box-shadow: 0 0 26px rgba(0,255,90,0.06);
+  }
+  .terminal::before{
+    content:"";
+    position:absolute; inset:0;
+    pointer-events:none;
+    opacity:0.10;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.06),
+      rgba(255,255,255,0.06) 1px,
+      rgba(0,0,0,0) 3px,
+      rgba(0,0,0,0) 6px
+    );
+  }
+  .lines{
+    position:absolute;
+    inset:12px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    justify-content:flex-end;
+    font-size:13px;
+    white-space:nowrap;
+  }
+  .line{ opacity:0.92; }
+  .warn{ color: var(--red); }
+
+  .panic .timer{ color: var(--red); }
+  .panic .terminal{ border-color: rgba(255,43,43,0.30); }
+
+  .final{
+    display:none;
+    padding:28px 18px 26px;
+    text-align:center;
+    font-family: "Courier New", ui-monospace, monospace;
+    color: var(--red);
+    animation: blink 1s infinite;
+  }
+  .final h1{
+    margin:0 0 10px;
+    font-size:28px;
+    letter-spacing:1px;
+  }
+  .final p{
+    margin:0;
+    color: var(--green);
+    opacity:0.9;
+  }
+</style>
+</head>
+
+<body>
+  <div class="demoTag">DEMO / SIMULATION</div>
+
+  <!-- Tap gate to enable audio on iOS -->
+  <div class="tapGate" id="tapGate">
+    <div class="tapCard">
+      <p class="tapTitle">Tap to Continue</p>
+      <p class="tapSub">This page uses sound effects. iPhone browsers require a tap to enable audio.</p>
+      <button class="tapBtn" id="tapBtn">Tap</button>
+      <div class="tapHint">Close the tab anytime to exit.</div>
+    </div>
+  </div>
+
+  <div class="screen">
+    <div class="lockFrame" id="frame">
+      <!-- iOS-style demo lock screen -->
+      <div class="lockTop" id="lockTop">
+        <div class="time" id="time">10:09</div>
+        <div class="date" id="date">Wednesday, February 4</div>
+      </div>
+
+      <div class="lockMid" id="lockMid">
+        <div class="spinner" id="spinner"></div>
+        <div class="faceBox" aria-hidden="true">
+          <div class="scanLine"></div>
+        </div>
+        <div class="status" id="status">
+          Verifying Face ID…
+        </div>
+      </div>
+
+      <!-- Scare (harmless) -->
+      <div class="scare" id="scare">
+        <div class="alert">⚠️ SECURITY BREACH DETECTED ⚠️</div>
+        <div class="scareText">
+          YOUR DATA IS BEING TRANSFERRED…<br/>
+          PHOTOS • CONTACTS • ACCOUNTS • FILES<br/><br/>
+          <span class="warn">DEVICE WIPE IN PROGRESS</span><br/>
+          YOUR PHONE WILL LOSE EVERYTHING IN
+        </div>
+        <div class="timer" id="timer">02:00</div>
+
+        <div class="terminal">
+          <div class="lines" id="lines"></div>
+        </div>
+      </div>
+
+      <!-- Final freeze -->
+      <div class="final" id="final">
+        <h1>PROCESS COMPLETE</h1>
+        <p>NO USER ACTION POSSIBLE</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // --- iOS time/date display (local) ---
+  const timeEl = document.getElementById("time");
+  const dateEl = document.getElementById("date");
+  function updateClock(){
+    const d = new Date();
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2,"0");
+    // iOS lock screen shows 12-hour time (no AM/PM)
+    const hh = ((h % 12) || 12);
+    timeEl.textContent = `${hh}:${m}`;
+    const opts = { weekday:"long", month:"long", day:"numeric" };
+    dateEl.textContent = d.toLocaleDateString(undefined, opts);
+  }
+  updateClock();
+  setInterval(updateClock, 10000);
+
+  // --- Tap gate for audio on iOS ---
+  const tapGate = document.getElementById("tapGate");
+  const tapBtn = document.getElementById("tapBtn");
+
+  // Use one short beep file; will only play after user tap
+  const beep = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg");
+  beep.preload = "auto";
+
+  let audioEnabled = false;
+  tapBtn.addEventListener("click", async () => {
+    try{
+      // “unlock” audio by playing a silent-ish quick play/pause
+      beep.volume = 0.001;
+      await beep.play();
+      beep.pause();
+      beep.currentTime = 0;
+      beep.volume = 1.0;
+      audioEnabled = true;
+    }catch(e){
+      // Even if this fails, we still proceed visually
+      audioEnabled = false;
+    }
+    tapGate.style.display = "none";
+    startFlow();
+  });
+
+  // --- Flow: FaceID verify -> fail message -> transition to scare screen ---
+  const statusEl = document.getElementById("status");
+  const spinnerEl = document.getElementById("spinner");
+  const lockTop = document.getElementById("lockTop");
+  const lockMid = document.getElementById("lockMid");
+
+  const scareEl = document.getElementById("scare");
+  const finalEl = document.getElementById("final");
+
+  const wrapFrame = document.getElementById("frame");
+  const timerEl2 = document.getElementById("timer");
+  const linesEl = document.getElementById("lines");
+
+  // 2 minutes
+  let timeLeft = 120;
+  const PANIC_AT = 10;
+  const LOG_INTERVAL_MS = 260;
+  const BEEP_LAST_SECONDS = 10;
+
+  const fmt = (sec) => {
+    const mm = String(Math.floor(sec/60)).padStart(2,"0");
+    const ss = String(sec%60).padStart(2,"0");
+    return `${mm}:${ss}`;
+  };
+
+  const randHex = (len=8) => {
+    const chars = "abcdef0123456789";
+    let s = "";
+    for (let i=0; i<len; i++) s += chars[Math.floor(Math.random()*chars.length)];
+    return s;
+  };
+
+  const templates = [
+    () => `INIT SESSION :: token=${randHex(12)} :: handshake=OK`,
+    () => `CONNECT uplink://${randHex(6)}.${randHex(3)} :: status=ESTABLISHED`,
+    () => `SCAN /private/var :: found ${Math.floor(1200+Math.random()*900)} objects`,
+    () => `EXPORT contacts.db :: bytes=${Math.floor(7e5+Math.random()*9e5)} :: DONE`,
+    () => `EXPORT photos.cache :: stream=${randHex(10)} :: OK`,
+    () => `SYNC keychain :: permission=OVERRIDE`,
+    () => `COMPRESS payload :: ratio=${(1.4+Math.random()*1.2).toFixed(2)} :: OK`,
+    () => `TRANSFER chunk_${randHex(4)} :: ${Math.floor(10+Math.random()*89)}%`,
+    () => `VERIFY checksum :: ${randHex(8)} :: MATCH`,
+    () => `WIPE QUEUE :: partition=/system :: flag=ARMED`,
+    () => `LOG ${new Date().toLocaleTimeString()} :: activity=SUSPICIOUS`,
+  ];
+
+  const pushLine = (text, isWarn=false) => {
+    const div = document.createElement("div");
+    div.className = "line" + (isWarn ? " warn" : "");
+    div.textContent = "» " + text;
+    linesEl.appendChild(div);
+    while (linesEl.children.length > 14) linesEl.removeChild(linesEl.firstChild);
+  };
+
+  function startFlow(){
+    // Phase 1: Face ID verifying
+    statusEl.innerHTML = `Verifying Face ID…`;
+    spinnerEl.style.display = "block";
+
+    setTimeout(() => {
+      // Phase 2: Face ID failed (demo text)
+      statusEl.innerHTML = `<span class="bad">Face ID Failed</span><br/>Try Again…`;
+      // small haptic not possible reliably on iOS; we keep it visual only
+    }, 1700);
+
+    setTimeout(() => {
+      // Phase 3: Transition to scare screen (still harmless)
+      lockTop.style.display = "none";
+      lockMid.style.display = "none";
+      scareEl.style.display = "block";
+      runScare();
+    }, 2800);
+  }
+
+  function runScare(){
+    timerEl2.textContent = fmt(timeLeft);
+
+    const logTicker = setInterval(() => {
+      pushLine(templates[Math.floor(Math.random()*templates.length)]());
+      if (timeLeft <= PANIC_AT){
+        pushLine("WARNING: device response blocked", true);
+        pushLine("FINALIZE wipe_task :: PENDING", true);
+      }
+    }, LOG_INTERVAL_MS);
+
+    const countdown = setInterval(() => {
+      timeLeft--;
+      if (timeLeft < 0) timeLeft = 0;
+
+      timerEl2.textContent = fmt(timeLeft);
+
+      if (timeLeft <= PANIC_AT){
+        wrapFrame.classList.add("panic");
+      }
+
+      if (audioEnabled && timeLeft > 0 && timeLeft <= BEEP_LAST_SECONDS){
+        // iOS: should work after tap
+        try{
+          beep.currentTime = 0;
+          beep.play().catch(()=>{});
+        }catch(e){}
+      }
+
+      if (timeLeft === 0){
+        clearInterval(countdown);
+        clearInterval(logTicker);
+        scareEl.style.display = "none";
+        finalEl.style.display = "block";
+      }
+    }, 1000);
+  }
+</script>
+</body>
+</html>
